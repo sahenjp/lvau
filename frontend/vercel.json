@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/api/lvau/:path*",
-      "destination": "https://api.sahen.site/lvau/:path*"
+      "source": "/toolbox",
+      "destination": "/index.html"
     },
     {
       "source": "/lvau",
@@ -17,8 +17,8 @@
       "destination": "/index.html"
     },
     {
-      "source": "/toolbox",
-      "destination": "/index.html"
+      "source": "/api/lvau/:path*",
+      "destination": "https://api.sahen.site/lvau/:path*"
     }
   ]
 }
