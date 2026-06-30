@@ -1,0 +1,24 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/lvau/:path*",
+      "destination": "https://api.sahen.site/lvau/:path*"
+    },
+    {
+      "source": "/lvau",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lvau/ja",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ja/lvau",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/toolbox",
+      "destination": "/index.html"
+    }
+  ]
+}
