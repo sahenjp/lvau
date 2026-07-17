@@ -1,31 +1,82 @@
 # Threat Model
 
-Lvau is built to protect local files and developer workflows from a variety of threats. This document details the attackers Lvau defends against, and the limitations of the tool.
+Lvau is experimental encryption software and has not received a formal,
+independent security audit. This model describes intended boundaries, not a
+security certification.
 
-## In Scope
+## Intended protections
 
-Lvau is designed to protect against:
+With a strong, secret password or an uncompromised recipient private key, a v2
+capsule is intended to protect file contents at rest and detect payload
+modification, truncation, trailing ciphertext, and frame reordering. V2 AEAD
+also commits to the header, plaintext length, nonces, content type, public
+label, public metadata, and policy-override flag.
 
-- **Data at Rest Compromise**: An attacker gaining access to a stolen laptop, backup drive, or cloud storage bucket will not be able to decrypt `.lvau` capsules without the password or private key.
-- **Brute-force Attacks**: The use of Argon2id with high-memory profiles (`balanced`, `paranoid`) prevents attackers from efficiently parallelizing brute-force attacks on GPUs.
-- **Unauthorized Modification**: The payload is authenticated using XChaCha20-Poly1305. A modified ciphertext will deterministically fail to decrypt. The public envelope uses an authenticated hash to prevent attackers from swapping KDF parameters or recipient slots unnoticed.
-- **Impersonation**: With author signatures (`lvau-cli sign`), a recipient can mathematically verify the exact identity of the author before decrypting the capsule.
+Password resistance is limited by password entropy and the selected Argon2id
+profile. Recipient encryption wraps a random file key for experimental hybrid
+X25519 + ML-KEM-768 recipients. Ed25519 author signatures and approval seals can
+authenticate their signed statements when verified with public keys obtained
+through a trusted channel.
 
-## Out of Scope
+Bundle manifests and file names are encrypted. The extractor validates paths,
+bounds, overlaps, case collisions, hashes, and symlink overwrite behavior
+before writing file data.
 
-Lvau is **not** designed to protect against:
+## Assumptions
 
-- **Endpoint Compromise**: If an attacker has root access or malware running on your machine while you decrypt a capsule, they can steal the plaintext or capture your password via a keylogger.
-- **Side-Channel Attacks**: The GUI and CLI make a best-effort attempt to zeroize memory using the `zeroize` crate, but Rust cannot guarantee complete memory sanitization across the entire OS stack (e.g., swap files, CPU caches).
-- **Plausible Deniability**: Lvau does not support hidden volumes or plausible deniability. A `.lvau` file is explicitly identifiable as an encrypted capsule.
-- **Quantum Computing**: The symmetric payload (XChaCha20) is quantum-resistant. However, the author signatures (Ed25519) are not. The experimental hybrid keypair system uses ML-KEM-768 for post-quantum key encapsulation, but this implementation is **experimental** and should not be relied upon for critical infrastructure.
+- The operating-system RNG, cryptographic crates, Rust toolchain, build
+  artifacts, and update channel are trustworthy.
+- The endpoint is not compromised while secrets are entered or plaintext is
+  processed.
+- Users independently authenticate signing/verification keys and protect
+  private keys, passwords, seed files, recovery shares, and local policies.
+- Outputs are written to a trusted local filesystem. Extraction into a
+  concurrently attacker-controlled directory is not supported.
 
-## Cryptographic Primitives
+## Important limitations
 
-Lvau relies exclusively on standard, well-reviewed primitives:
-- **XChaCha20-Poly1305**: Authenticated symmetric encryption.
-- **Argon2id**: Memory-hard password hashing.
-- **HKDF-SHA256**: Key derivation.
-- **Ed25519**: Digital signatures.
-- **X25519**: Elliptic-curve Diffie-Hellman.
-- **ML-KEM-768**: Post-quantum key encapsulation (Experimental).
+- Root/administrator access, malware, debuggers, keyloggers, malicious editors,
+  swap, hibernation, crash dumps, and compromised terminals can expose secrets.
+- `zeroize` is used where practical, but complete erasure across allocators,
+  copies, operating-system buffers, GUI widgets, and hardware is not guaranteed.
+- File names, lengths, timing, access patterns, envelope fields, recipient
+  count, KDF settings, and an optional public label may leak information.
+- V1 files are legacy: only their header is committed through payload AAD.
+  Migrate by decrypting and re-encrypting with 0.4.0 or later.
+- A public envelope hash is unkeyed. It does not authenticate an unsigned
+  capsule by itself.
+- Signature or approval presence does not establish identity. Approvals are
+  advisory and do not gate decryption; policy lint does not establish signer
+  trust.
+- Recovery shares protect the split secret only when shares are stored and
+  transported independently. Recovery metadata does not prove share
+  availability.
+- Cascade profiles, LCO, hybrid recipients, SFX, GUI workflows, and recovery
+  features are experimental. LCO is obfuscation, not another cipher.
+- Ed25519 and X25519 are not post-quantum. The hybrid recipient mode includes
+  ML-KEM-768 but has not been independently reviewed as an integrated design.
+- Bundle operations currently buffer the complete decrypted bundle. A local
+  filesystem race can still occur between path validation and creation; use a
+  fresh destination owned by the decrypting user.
+- Lvau does not provide plausible deniability, steganography, full-disk
+  encryption, filesystem mounting, secure deletion, rollback protection, or a
+  network transport protocol.
+
+## Web and server API
+
+The `sahen.site` web workflow sends the file and password through a Vercel
+Function to the OCI-hosted `lvau-api`. It is not end-to-end encrypted or
+zero-knowledge: those servers can observe plaintext/password material while
+processing a request. Use the local CLI/GUI when server access is outside the
+trust boundary. Browser limits and server limits are availability controls,
+not confidentiality guarantees.
+
+## Primitive inventory
+
+The stable default payload uses XChaCha20-Poly1305. Password derivation uses
+Argon2id v1.3; subkeys use HKDF-SHA256; signatures use Ed25519. Experimental
+profiles additionally use AES-256-GCM, X25519, ML-KEM-768, and reversible LCO
+transformation. Lvau does not claim that combining more primitives is
+automatically stronger.
+
+Report vulnerabilities privately as described in [SECURITY.md](../SECURITY.md).
