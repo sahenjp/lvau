@@ -16,7 +16,7 @@ with:
 Do not include real passwords, private keys, tokens, user files, OCIDs, or
 production service data. If the advisory form is unavailable, contact the
 maintainers through the current
-[sahenjp organization profile](https://github.com/sahenjp)
+[sahenjp profile](https://github.com/sahenjp)
 without publishing exploit details.
 
 ## Scope
