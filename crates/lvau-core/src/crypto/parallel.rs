@@ -1,3 +1,4 @@
+use aes_gcm::aead::{Aead as _, KeyInit as _, Payload as AesPayload};
 use aes_gcm::{Aes256Gcm, Nonce as AesNonce};
 use chacha20poly1305::{
     aead::{Aead, KeyInit, Payload},
@@ -147,11 +148,11 @@ pub fn stream_encrypt_payload(
                             let chunk_sn = framing::aes_nonce(&sn_bytes, chunk_idx);
 
                             let aes_nonce = AesNonce::from(chunk_sn);
-                            let aes_cipher = Aes256Gcm::new(key_aes.as_ref().into());
+                            let aes_cipher = Aes256Gcm::new((&*key_aes).into());
                             let c1 = aes_cipher
                                 .encrypt(
                                     &aes_nonce,
-                                    Payload {
+                                    AesPayload {
                                         msg: &chunk,
                                         aad: &chunk_aad,
                                     },
@@ -177,11 +178,11 @@ pub fn stream_encrypt_payload(
                             let chunk_sn = framing::aes_nonce(&sn_bytes, chunk_idx);
 
                             let aes_nonce = AesNonce::from(chunk_sn);
-                            let aes_cipher = Aes256Gcm::new(key_aes.as_ref().into());
+                            let aes_cipher = Aes256Gcm::new((&*key_aes).into());
                             let c1 = aes_cipher
                                 .encrypt(
                                     &aes_nonce,
-                                    Payload {
+                                    AesPayload {
                                         msg: &chunk,
                                         aad: &chunk_aad,
                                     },
@@ -382,11 +383,11 @@ pub fn stream_decrypt_payload(
                                 .map_err(|_| CryptoError::DecryptionFailed)?;
 
                             let aes_nonce = AesNonce::from(chunk_sn);
-                            let aes_cipher = Aes256Gcm::new(key_aes.as_ref().into());
+                            let aes_cipher = Aes256Gcm::new((&*key_aes).into());
                             aes_cipher
                                 .decrypt(
                                     &aes_nonce,
-                                    Payload {
+                                    AesPayload {
                                         msg: &c1,
                                         aad: &chunk_aad,
                                     },
@@ -415,11 +416,11 @@ pub fn stream_decrypt_payload(
                                 .map_err(|_| CryptoError::DecryptionFailed)?;
 
                             let aes_nonce = AesNonce::from(chunk_sn);
-                            let aes_cipher = Aes256Gcm::new(key_aes.as_ref().into());
+                            let aes_cipher = Aes256Gcm::new((&*key_aes).into());
                             aes_cipher
                                 .decrypt(
                                     &aes_nonce,
-                                    Payload {
+                                    AesPayload {
                                         msg: &c1,
                                         aad: &chunk_aad,
                                     },
