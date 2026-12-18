@@ -871,3 +871,34 @@ fn zero_x25519_peer_is_rejected_by_hybrid_contributory_helper() {
         ))
     ));
 }
+
+#[test]
+fn extreme_profile_roundtrips_and_rejects_tampering() {
+    let input = unique_path("extreme.input");
+    let enc = unique_path("extreme.lvau");
+    let dec = unique_path("extreme.output");
+    let dec_tampered = unique_path("extreme-tampered.output");
+    let password = SecretString::from("top_secret_password".to_string());
+
+    fs::write(&input, b"triple cascade data").unwrap();
+    encrypt_file_password(
+        &input,
+        &enc,
+        password.clone(),
+        None,
+        SecurityProfile::Extreme,
+        None,
+        None,
+        false,
+    )
+    .unwrap();
+
+    decrypt_file_password(&enc, &dec, password.clone(), None, None).unwrap();
+    assert_eq!(fs::read(&dec).unwrap(), b"triple cascade data");
+
+    let mut sealed = fs::read(&enc).unwrap();
+    *sealed.last_mut().unwrap() ^= 1;
+    fs::write(&enc, sealed).unwrap();
+    assert!(decrypt_file_password(&enc, &dec_tampered, password, None, None).is_err());
+    assert!(!dec_tampered.exists());
+}
