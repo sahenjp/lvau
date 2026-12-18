@@ -5,7 +5,6 @@
 
 use ed25519_dalek::{Signer, SigningKey, Verifier, VerifyingKey};
 use lvau_protocol::envelope::{ApprovalSignature, Envelope, EnvelopeSignature};
-use rand_core::OsRng;
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{Read, Write};
@@ -173,7 +172,9 @@ pub struct VerifyKeyFile {
 ///
 /// Returns (signing_key_bytes, verify_key_bytes).
 pub fn generate_signing_keypair() -> (SigningKey, VerifyingKey) {
-    let signing_key = SigningKey::generate(&mut OsRng);
+    let mut seed = zeroize::Zeroizing::new([0u8; 32]);
+    rand_core::RngCore::fill_bytes(&mut rand_core::OsRng, seed.as_mut());
+    let signing_key = SigningKey::from_bytes(&seed);
     let verify_key = signing_key.verifying_key();
     (signing_key, verify_key)
 }
